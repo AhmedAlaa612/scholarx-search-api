@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
     cors_origins: str = '[*]'
+    form_webhook_secret: str = ""
 
     @property
     def cors_origins_list(self) -> List[str]:

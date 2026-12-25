@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, status
 
-from models.requests import Language
-from models.responses import OpportunityListResponse, OpportunityDetail
-from controllers.opportunities import list_opportunities, get_opportunity
+from config import settings
+from models.requests import Language, ManualOpportunityRequest
+from models.responses import ManualOpportunityResponse, OpportunityListResponse, OpportunityDetail
+from controllers.opportunities import create_manual_opportunity, list_opportunities, get_opportunity
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +53,35 @@ async def get_opportunities(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to fetch opportunities.",
+        )
+
+
+@router.post(
+    "/opportunities/manual",
+    response_model=ManualOpportunityResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def post_manual_opportunity(
+    payload: ManualOpportunityRequest,
+    x_webhook_secret: str = Header(default=""),
+) -> ManualOpportunityResponse:
+    if not settings.form_webhook_secret or not secrets.compare_digest(
+        x_webhook_secret, settings.form_webhook_secret
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid webhook secret.",
+        )
+
+    try:
+        return await create_manual_opportunity(payload)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Failed to create manual opportunity")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to create opportunity.",
         )
 
 

@@ -47,3 +47,9 @@ class OpportunityListResponse(BaseModel):
 
     opportunities: List[OpportunityDetail]
     pagination: PaginationMeta
+
+
+class ManualOpportunityResponse(BaseModel):
+    id: str
+    status: str
+    is_active: bool

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import date
 from math import ceil
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -231,6 +232,76 @@ class PostgresStore:
             )
         except Exception as e:
             logger.warning("Failed to log query: %s", e)
+
+    async def upsert_opportunity(
+        self,
+        opportunity_id: str,
+        source: str,
+        source_url: str,
+        source_md: str,
+        data_en: Dict[str, Any],
+        data_ar: Dict[str, Any],
+        title_en: str,
+        title_ar: str,
+        category: str,
+        subtype: List[str],
+        country: List[str],
+        fund_type: List[str],
+        target_segment: List[str],
+        deadline: Optional[str],
+        is_remote: bool,
+        open_to_egyptians: bool,
+        is_active: bool = True,
+    ) -> None:
+        """Insert or update an opportunity row."""
+        await self.pool.execute(
+            """
+            INSERT INTO opportunities (
+                id, source, source_url, source_md, data_en, data_ar,
+                title_en, title_ar, category, subtype, country, fund_type,
+                target_segment, deadline, is_remote, open_to_egyptians,
+                is_active, created_at, updated_at
+            ) VALUES (
+                $1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+                $12, $13, $14, $15, $16, $17, NOW(), NOW()
+            )
+            ON CONFLICT (id) DO UPDATE SET
+                source = EXCLUDED.source,
+                source_url = EXCLUDED.source_url,
+                source_md = EXCLUDED.source_md,
+                data_en = EXCLUDED.data_en,
+                data_ar = EXCLUDED.data_ar,
+                title_en = EXCLUDED.title_en,
+                title_ar = EXCLUDED.title_ar,
+                category = EXCLUDED.category,
+                subtype = EXCLUDED.subtype,
+                country = EXCLUDED.country,
+                fund_type = EXCLUDED.fund_type,
+                target_segment = EXCLUDED.target_segment,
+                deadline = EXCLUDED.deadline,
+                is_remote = EXCLUDED.is_remote,
+                open_to_egyptians = EXCLUDED.open_to_egyptians,
+                is_active = EXCLUDED.is_active,
+                updated_at = NOW()
+            """,
+            opportunity_id,
+            source,
+            source_url,
+            source_md,
+            json.dumps(data_en),
+            json.dumps(data_ar),
+            title_en,
+            title_ar,
+            category,
+            subtype,
+            country,
+            fund_type,
+            target_segment,
+            date.fromisoformat(deadline) if deadline else None,
+            is_remote,
+            open_to_egyptians,
+            is_active,
+        )
 
 
 # Singleton instance

@@ -70,6 +70,21 @@ class QdrantStore:
             )
         return hits
 
+    async def upsert_point(
+        self,
+        point_id: str,
+        vector: List[float],
+        payload: Dict[str, Any],
+    ) -> None:
+        """Insert or update one opportunity point."""
+        from qdrant_client.models import PointStruct
+
+        point = PointStruct(id=point_id, vector=vector, payload=payload)
+        await self.client.upsert(
+            collection_name=settings.qdrant_collection,
+            points=[point],
+        )
+
 
 # Singleton instance
 qdrant_store = QdrantStore()
